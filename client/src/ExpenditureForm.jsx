@@ -1,5 +1,7 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import ExpenseDay from './components/ExpenseDay'
+import { dayFromSeconds, localDay, monthSearch, currentMonth } from './dates'
 import AppShell from './components/AppShell'
 import BudgetMeter from './components/BudgetMeter'
 import Button from './components/Button'
@@ -18,11 +20,15 @@ export default function ExpenditureForm (props) {
     amount,
     description,
     heading,
+    effectiveDate,
     autoFocusAmount = false,
     onSubmit,
     onDelete
   } = props
 
+  const originalDay = effectiveDate == null ? undefined : dayFromSeconds(effectiveDate)
+  const [chosenDay, setChosenDay] = useState()
+  const day = chosenDay || originalDay || localDay()
   const [expenditure, setExpenditure] = useState({ vendor, amount, description })
   const categoryId = expenditure.expenseCategoryId === undefined
     ? initialCategory?.id
@@ -35,8 +41,12 @@ export default function ExpenditureForm (props) {
   function handleSubmit (e) {
     e.preventDefault()
     if (expenditure.vendor && expenditure.amount && expenditure.description) {
-      onSubmit(expenditure)
-        .then(() => navigate(`/budgets/${budgetId}`))
+      const savedDay = chosenDay || originalDay || localDay()
+      const changes = savedDay === originalDay || (onDelete && !chosenDay)
+        ? expenditure
+        : { ...expenditure, effectiveDate: Date.parse(savedDay) / 1000 }
+      onSubmit(changes)
+        .then(() => navigate(`/budgets/${budgetId}${monthSearch(savedDay.slice(0, 7))}`))
         .catch(() => setSaveFailed(true))
     }
   }
@@ -46,11 +56,15 @@ export default function ExpenditureForm (props) {
       <h1 className="screen-title">{heading}</h1>
       {category && category.id && (
         <div className="form-context">
-          <BudgetMeter
-            label={category.name}
-            spent={category.total_spend_to_date}
-            budgeted={category.amount}
-          />
+          {day.startsWith(currentMonth()) ? (
+            <BudgetMeter
+              label={category.name}
+              spent={category.total_spend_to_date}
+              budgeted={category.amount}
+            />
+          ) : (
+            <strong>{category.name}</strong>
+          )}
         </div>
       )}
       <form onSubmit={handleSubmit}>
@@ -89,12 +103,13 @@ export default function ExpenditureForm (props) {
           defaultValue={vendor}
           onChange={e => setExpenditure({ ...expenditure, vendor: e.target.value })}
         />
+        <ExpenseDay day={day} onChange={setChosenDay} />
         {saveFailed && (
           <p className="form-error" role="alert">Couldn't save. Check the server, then try again.</p>
         )}
         <div className="form-actions">
           <Button variant="primary" className="ui-btn-block" type="submit">Save expense</Button>
-          <Button variant="quiet" className="ui-btn-block" to={`/budgets/${budgetId}`}>Cancel</Button>
+          <Button variant="quiet" className="ui-btn-block" to={`/budgets/${budgetId}${monthSearch(originalDay?.slice(0, 7))}`}>Cancel</Button>
           {onDelete && (
             <Button
               variant="destructive"

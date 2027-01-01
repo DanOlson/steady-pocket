@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import ExpenditureForm from './ExpenditureForm'
+import { monthSearch, dayFromSeconds } from './dates'
 import AppShell from './components/AppShell'
 import ErrorState from './components/ErrorState'
 import Skeleton from './components/Skeleton'
@@ -33,7 +34,7 @@ export default function EditExpenditure () {
 
   function handleDelete () {
     apiClient.deleteExpenditure(expenditure.id)
-      .then(() => navigate(`/budgets/${budgetId}`))
+      .then(() => navigate(`/budgets/${budgetId}${monthSearch(dayFromSeconds(expenditure.effective_date).slice(0, 7))}`))
   }
 
   if (failed) return <AppShell><ErrorState onRetry={() => window.location.reload()} /></AppShell>
@@ -45,6 +46,7 @@ export default function EditExpenditure () {
       budgetId={budgetId}
       categories={categories}
       category={categories.find(item => item.id === expenditure.category_id)}
+      effectiveDate={expenditure.effective_date}
       amount={expenditure.amount}
       vendor={expenditure.vendor}
       description={expenditure.description}

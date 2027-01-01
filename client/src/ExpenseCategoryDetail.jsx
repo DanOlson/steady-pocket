@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom'
+import { budgetMonth, currentMonth, monthLabel, monthSearch, dayFromSeconds, dayLabel } from './dates'
 import AppShell from './components/AppShell'
 import BudgetMeter from './components/BudgetMeter'
 import Button from './components/Button'
@@ -19,10 +20,14 @@ export default function ExpenseCategoryDetail () {
   const [status, setStatus] = useState('loading')
   const navigate = useNavigate()
 
-  useEffect(fetchData, [id])
+  const [params] = useSearchParams()
+  const month = budgetMonth(params)
+  const historical = month !== currentMonth()
+
+  useEffect(fetchData, [id, month])
 
   function fetchData () {
-    apiClient.getCategory(id)
+    apiClient.getCategory(id, month)
       .then(json => {
         setCategory(json.category)
         setExpenditures(json.expenditures)
@@ -65,13 +70,14 @@ export default function ExpenseCategoryDetail () {
         </Button>
       }
     >
-      <Link className="crumb" to={`/budgets/${budgetId}`}>‹ Back to budget</Link>
+      <Link className="crumb" to={`/budgets/${budgetId}${monthSearch(month)}`}>‹ Back to budget</Link>
       <h1 className="screen-title">{category.name}</h1>
       <BudgetMeter
+        historical={historical}
         hero
         spent={category.total_spend_to_date}
         budgeted={category.amount}
-        label="Spent"
+        label={historical ? `Spent in ${monthLabel(month)}` : 'Spent'}
       />
 
       <section className="screen-section">
@@ -84,7 +90,7 @@ export default function ExpenseCategoryDetail () {
             key={expenditure.id}
             to={`/budgets/${budgetId}/expenditures/${expenditure.id}/edit`}
             primary={expenditure.description}
-            secondary={[String(expenditure.created_at || '').split('T')[0], expenditure.vendor]
+            secondary={[dayLabel(dayFromSeconds(expenditure.effective_date)), expenditure.vendor]
               .filter(Boolean).join(' · ')}
             trailing={formatCurrency(expenditure.amount / 100)}
           />
@@ -97,27 +103,29 @@ export default function ExpenseCategoryDetail () {
         )}
       </section>
 
-      <section className="screen-section">
-        <div className="screen-section-head">
-          <span>Manage</span>
-        </div>
-        <div className="form-actions">
-          <Button
-            variant="secondary"
-            className="ui-btn-block"
-            to={`/budgets/${budgetId}/categories/${id}/edit`}
-          >
-            Edit category
-          </Button>
-          <Button
-            variant="destructive"
-            className="ui-btn-block"
-            onClick={() => setConfirmingDelete(true)}
-          >
-            Delete category
-          </Button>
-        </div>
-      </section>
+      {!historical && (
+        <section className="screen-section">
+          <div className="screen-section-head">
+            <span>Manage</span>
+          </div>
+          <div className="form-actions">
+            <Button
+              variant="secondary"
+              className="ui-btn-block"
+              to={`/budgets/${budgetId}/categories/${id}/edit`}
+            >
+              Edit category
+            </Button>
+            <Button
+              variant="destructive"
+              className="ui-btn-block"
+              onClick={() => setConfirmingDelete(true)}
+            >
+              Delete category
+            </Button>
+          </div>
+        </section>
+      )}
 
       <Sheet
         open={confirmingDelete}

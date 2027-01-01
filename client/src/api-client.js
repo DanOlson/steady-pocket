@@ -1,3 +1,5 @@
+import { currentMonth } from './dates'
+
 export default createClient()
 
 function request (url, options) {
@@ -29,6 +31,7 @@ function createClient () {
     createExpenditure (expenditure) {
       return requestJson('/api/v1/expenditures', jsonBody('POST', {
         amount: expenditure.amount,
+        effective_date: expenditure.effectiveDate,
         vendor: expenditure.vendor,
         description: expenditure.description,
         budget_id: expenditure.budgetId,
@@ -45,6 +48,7 @@ function createClient () {
         expenditure: {
           vendor: expenditure.vendor,
           amount: expenditure.amount,
+          effective_date: expenditure.effectiveDate,
           description: expenditure.description,
           expense_category_id: expenditure.expenseCategoryId
         }
@@ -79,12 +83,12 @@ function createClient () {
       return request(`/api/v1/expense_categories/${categoryId}`, { method: 'DELETE' })
     },
 
-    getCategory (categoryId) {
-      return requestJson(`/api/v1/expense_categories/${categoryId}`)
+    getCategory (categoryId, month = currentMonth()) {
+      return requestJson(`/api/v1/expense_categories/${categoryId}?month=${month}`)
     },
 
-    getBudget (budgetId) {
-      return requestJson(`/api/v1/budgets/${budgetId}`)
+    getBudget (budgetId, month = currentMonth()) {
+      return requestJson(`/api/v1/budgets/${budgetId}?month=${month}`)
     },
 
     getBudgets () {

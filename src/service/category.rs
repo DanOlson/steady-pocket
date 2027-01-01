@@ -4,12 +4,14 @@ use crate::{
     },
     prelude::*,
     repository::Repository,
-    util::time_util,
 };
 
-pub async fn get_category(repo: &dyn Repository, id: i32) -> Result<GetExpenseCategoryDTO> {
+pub async fn get_category(
+    repo: &dyn Repository,
+    id: i32,
+    since: i64,
+) -> Result<GetExpenseCategoryDTO> {
     let mut category = repo.expense_category(id).await?;
-    let since = time_util::start_of_current_month();
     let expenditures = repo.expenditures_since(id, since).await?;
     category.expenditure_ids = expenditures.iter().map(|e| e.id).collect();
     category.total_spend_to_date = expenditures.iter().map(|e| e.amount as i64).sum();

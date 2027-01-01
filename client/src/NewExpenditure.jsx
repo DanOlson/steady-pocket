@@ -29,7 +29,7 @@ export default function NewExpenditure () {
     return apiClient.createExpenditure({
       ...expenditure,
       budgetId: Number(budgetId),
-      expenseCategoryId: category.id
+      expenseCategoryId: categoryId ? Number(categoryId) : undefined
     })
   }
 

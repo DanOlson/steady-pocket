@@ -4,7 +4,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { vi } from 'vitest'
 import EditExpenditure from './EditExpenditure'
 
-const expense = { id: 7, amount: 850, vendor: 'Deli', description: 'Lunch', category_id: 1 }
+const expense = { effective_date: Math.floor(Date.now() / 1000), id: 7, amount: 850, vendor: 'Deli', description: 'Lunch', category_id: 1 }
 const categories = [
   { id: 1, name: 'Groceries', amount: 20000 },
   { id: 2, name: 'Dining', amount: 10000 }
@@ -51,4 +51,15 @@ test('leaves the category alone when editing other details', async () => {
   fireEvent.click(screen.getByText('Save expense'))
   await screen.findByText('Budget')
   expect(JSON.parse(fetch.mock.calls[2][1].body).expenditure).not.toHaveProperty('expense_category_id')
+})
+
+test('changes the effective day without touching the category', async () => {
+  await renderEdit()
+  fireEvent.click(screen.getByText('Pick date'))
+  fireEvent.change(screen.getByLabelText('Expense date', { selector: 'input' }), { target: { value: '2024-02-29' } })
+  fireEvent.click(screen.getByText('Save expense'))
+  await screen.findByText('Budget')
+  const { expenditure } = JSON.parse(fetch.mock.calls[2][1].body)
+  expect(expenditure.effective_date).toBe(Date.UTC(2024, 1, 29) / 1000)
+  expect(expenditure).not.toHaveProperty('expense_category_id')
 })

@@ -10,4 +10,6 @@ select id
       ,updated_at
 from expenditures
 where expense_category_id = ?
-  and effective_date >= ?;
+  and effective_date >= ?
+  and effective_date < unixepoch(?, 'unixepoch', '+1 month')
+order by effective_date desc, id desc;
