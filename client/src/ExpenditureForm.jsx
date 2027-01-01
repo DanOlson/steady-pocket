@@ -4,7 +4,7 @@ import AppShell from './components/AppShell'
 import BudgetMeter from './components/BudgetMeter'
 import Button from './components/Button'
 import Sheet from './components/Sheet'
-import { TextField, MoneyField } from './components/Field'
+import { TextField, MoneyField, SelectField } from './components/Field'
 
 // Shared by the new/edit expense screens. `amount` is in cents. Pass
 // onDelete to offer deletion (edit screen) behind a confirmation sheet.
@@ -12,7 +12,8 @@ import { TextField, MoneyField } from './components/Field'
 export default function ExpenditureForm (props) {
   const {
     budgetId,
-    category,
+    category: initialCategory,
+    categories,
     vendor,
     amount,
     description,
@@ -23,6 +24,10 @@ export default function ExpenditureForm (props) {
   } = props
 
   const [expenditure, setExpenditure] = useState({ vendor, amount, description })
+  const categoryId = expenditure.expenseCategoryId === undefined
+    ? initialCategory?.id
+    : expenditure.expenseCategoryId
+  const category = categories ? categories.find(item => item.id === categoryId) : initialCategory
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
   const navigate = useNavigate()
@@ -49,6 +54,22 @@ export default function ExpenditureForm (props) {
         </div>
       )}
       <form onSubmit={handleSubmit}>
+        {categories && (
+          <SelectField
+            label="Category"
+            name="category"
+            value={categoryId ?? ''}
+            onChange={e => setExpenditure({
+              ...expenditure,
+              expenseCategoryId: e.target.value ? Number(e.target.value) : null
+            })}
+          >
+            <option value="">Uncategorized</option>
+            {categories.map(item => (
+              <option key={item.id} value={item.id}>{item.name}</option>
+            ))}
+          </SelectField>
+        )}
         <MoneyField
           label="Amount"
           name="amount"

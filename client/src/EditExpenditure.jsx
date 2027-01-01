@@ -1,25 +1,31 @@
 import React, { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import ExpenditureForm from './ExpenditureForm'
+import AppShell from './components/AppShell'
+import ErrorState from './components/ErrorState'
+import Skeleton from './components/Skeleton'
 import apiClient from './api-client'
 
 export default function EditExpenditure () {
   const [expenditure, setExpenditure] = useState(null)
-  const [category, setCategory] = useState(null)
+  const [categories, setCategories] = useState([])
+  const [failed, setFailed] = useState(false)
   const { budgetId, id } = useParams()
   const navigate = useNavigate()
 
   useEffect(() => {
-    apiClient.getExpenditure(id)
-      .then(resp => {
-        setExpenditure(resp.expenditure)
-        // Uncategorized expenses have no category to show context for
-        if (resp.expenditure.category_id) {
-          apiClient.getCategory(resp.expenditure.category_id)
-            .then(catResp => setCategory(catResp.category))
-        }
+    let active = true
+    setExpenditure(null)
+    setFailed(false)
+    Promise.all([apiClient.getExpenditure(id), apiClient.getBudget(budgetId)])
+      .then(([{ expenditure }, { categories }]) => {
+        if (!active) return
+        setCategories(categories)
+        setExpenditure(expenditure)
       })
-  }, [id])
+      .catch(() => { if (active) setFailed(true) })
+    return () => { active = false }
+  }, [id, budgetId])
 
   function handleSubmit (updated) {
     return apiClient.updateExpenditure({ ...updated, id: expenditure.id })
@@ -30,11 +36,15 @@ export default function EditExpenditure () {
       .then(() => navigate(`/budgets/${budgetId}`))
   }
 
-  return expenditure && (
+  if (failed) return <AppShell><ErrorState onRetry={() => window.location.reload()} /></AppShell>
+  if (!expenditure) return <AppShell><Skeleton lines={5} /></AppShell>
+
+  return (
     <ExpenditureForm
       heading="Edit expense"
       budgetId={budgetId}
-      category={category}
+      categories={categories}
+      category={categories.find(item => item.id === expenditure.category_id)}
       amount={expenditure.amount}
       vendor={expenditure.vendor}
       description={expenditure.description}
