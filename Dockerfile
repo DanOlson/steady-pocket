@@ -1,7 +1,7 @@
 # Multi-stage build for Rust backend + React frontend
 
 # Stage 1: Build React frontend
-FROM node:24-alpine AS frontend-builder
+FROM node:26.15.1-alpine3.25 AS frontend-builder
 WORKDIR /app/client
 COPY client/package*.json ./
 # Vite and the build plugins are devDependencies, so install everything;
@@ -11,29 +11,19 @@ COPY client/ ./
 RUN npm run build
 
 # Stage 2: Build Rust backend
-FROM rust:1.70-slim AS backend-builder
+FROM rust:1.101.0-slim-trixie AS backend-builder
 WORKDIR /app
 
-# Install dependencies for SQLx and OpenSSL
-RUN apt-get update && apt-get install -y \
-    pkg-config \
-    libssl-dev \
-    build-essential \
-    make \
+# Compile bundled SQLite and other native dependencies.
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy Cargo files and download dependencies
-COPY Cargo.toml ./
-COPY Cargo.lock ./
-RUN mkdir src && echo "fn main() {}" > src/main.rs
-RUN cargo build --release && rm -rf src
-
-# Copy source code and build
+COPY Cargo.toml Cargo.lock ./
 COPY src/ ./src/
-RUN touch src/main.rs && cargo build --release
+RUN cargo build --release --locked
 
 # Stage 3: Runtime
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 WORKDIR /app
 
 # Install runtime dependencies

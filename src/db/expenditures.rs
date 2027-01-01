@@ -40,17 +40,19 @@ impl Db {
             return Ok(vec![]);
         }
 
-        let placeholders = category_ids
-            .iter()
-            .map(|_| "?")
-            .collect::<Vec<&str>>()
-            .join(", ");
-        let q = format!(include_str!("sql/get_expenditures.sql"), placeholders);
-        let mut query = sqlx::query(&q).bind(since);
+        let mut builder = QueryBuilder::new(include_str!("sql/get_expenditures.sql"));
+        builder.push("where effective_date >= ").push_bind(since);
+        builder.push(" and expense_category_id in (");
+        let mut ids = builder.separated(", ");
         for id in category_ids {
-            query = query.bind(id);
+            ids.push_bind(id);
         }
-        let expenditures = query.map(map_expenditure).fetch_all(&self.0).await?;
+        builder.push(")");
+        let expenditures = builder
+            .build()
+            .map(map_expenditure)
+            .fetch_all(&self.0)
+            .await?;
 
         Ok(expenditures)
     }

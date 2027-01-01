@@ -39,7 +39,7 @@ pub fn api_config(repo: impl Repository + 'static) -> impl FnOnce(&mut ServiceCo
                     .index_file("index.html")
                     .default_handler(fn_service(|req: ServiceRequest| async {
                         let (req, _) = req.into_parts();
-                        let file = fs::NamedFile::open_async("./client/build/index.html").await?;
+                        let file = fs::NamedFile::open("./client/build/index.html")?;
                         let res = file.into_response(&req);
                         Ok(ServiceResponse::new(req, res))
                     })),

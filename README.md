@@ -4,6 +4,9 @@ A budgeting application
 
 ## Development
 
+Rustup selects Rust 1.101.0 from `rust-toolchain.toml`. Use Node.js 26.15.1
+LTS for the client. With nvm, run `nvm install` from the repository root.
+
 ### Running the API
 
 Install cargo-binstall
@@ -33,7 +36,7 @@ with hot reloading:
 
 ```bash
 cd ./client
-npm install
+npm ci
 npm run dev
 ```
 
@@ -55,6 +58,24 @@ Run the frontend tests (Vitest) with:
 cd ./client
 npm test
 ```
+
+## Continuous integration
+
+GitHub Actions checks pull requests and pushes to `master`. To run the
+same code checks locally, start in the repository root.
+
+```bash
+rustup component add rustfmt
+cargo fmt --check
+cargo test --locked
+cd client
+npm ci
+npm test -- --run
+npm run build
+```
+
+CI also builds the Docker image and checks that the container serves the
+budgets API and frontend with a fresh SQLite database.
 
 ## Build & Deployment
 

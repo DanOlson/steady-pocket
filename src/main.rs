@@ -13,7 +13,7 @@ use crate::prelude::*;
 use ::config::Config;
 use actix_web::{App, HttpServer};
 use db::Db;
-use dotenv::dotenv;
+use dotenvy::dotenv;
 use handlers::*;
 use repository::*;
 
