@@ -9,5 +9,3 @@ select id
       ,created_at
       ,updated_at
 from expenditures
-where effective_date >= ?
-  and expense_category_id in ({});

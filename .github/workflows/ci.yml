@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup component add rustfmt
+      - run: cargo fmt --check
+      - run: cargo test --locked
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci
+      - run: npm test -- --run
+      - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t steady-pocket .
+      - name: Check the API and frontend
+        run: |
+          docker run -d --name app -p 127.0.0.1:8081:8081 steady-pocket
+          trap 'docker logs app && docker rm -f app' EXIT
+          curl -fsS --retry 6 --retry-connrefused http://127.0.0.1:8081/api/v1/budgets | jq -e '.budgets | type == "array"'
+          curl -fsS http://127.0.0.1:8081/budgets | grep 'id="root"'
+        shell: bash
