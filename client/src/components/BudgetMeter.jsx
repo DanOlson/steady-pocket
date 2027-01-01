@@ -8,7 +8,7 @@ import './BudgetMeter.css'
 
 const WARN_THRESHOLD = 0.85
 
-export default function BudgetMeter ({ spent = 0, budgeted = 0, label, hero = false }) {
+export default function BudgetMeter ({ spent = 0, budgeted = 0, label, hero = false, historical = false }) {
   const ratio = budgeted > 0 ? spent / budgeted : (spent > 0 ? Infinity : 0)
   const status = ratio > 1 ? 'over' : ratio >= WARN_THRESHOLD ? 'warn' : 'ok'
   const fillPercent = Math.min(ratio, 1) * 100
@@ -29,11 +29,13 @@ export default function BudgetMeter ({ spent = 0, budgeted = 0, label, hero = fa
       aria-valuetext={`${formatCurrency(spent / 100)} of ${formatCurrency(budgeted / 100)}`}
     >
       <div className="budget-meter-fill" style={{ width: `${fillPercent}%` }} />
-      <div
-        className="budget-meter-pace"
-        style={{ left: `${pacePercent}%` }}
-        title={`Day ${today.getDate()} of ${daysInMonth}`}
-      />
+      {!historical && (
+        <div
+          className="budget-meter-pace"
+          style={{ left: `${pacePercent}%` }}
+          title={`Day ${today.getDate()} of ${daysInMonth}`}
+        />
+      )}
     </div>
   )
 
@@ -47,9 +49,11 @@ export default function BudgetMeter ({ spent = 0, budgeted = 0, label, hero = fa
           {overage > 0 && <span className="budget-meter-stamp">Over +{formatCurrency(overage / 100)}</span>}
         </p>
         {bar}
-        <p className="budget-meter-pace-note">
-          <span className="budget-meter-pace-key" /> Today — day {today.getDate()} of {daysInMonth}
-        </p>
+        {!historical && (
+          <p className="budget-meter-pace-note">
+            <span className="budget-meter-pace-key" /> Today — day {today.getDate()} of {daysInMonth}
+          </p>
+        )}
       </div>
     )
   }

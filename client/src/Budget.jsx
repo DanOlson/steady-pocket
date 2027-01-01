@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useSearchParams } from 'react-router-dom'
+import { budgetMonth, currentMonth, monthLabel, monthSearch, shiftMonth, dayFromSeconds, dayLabel } from './dates'
 import AppShell from './components/AppShell'
 import BudgetMeter from './components/BudgetMeter'
 import Button from './components/Button'
@@ -13,17 +14,24 @@ import { formatCurrency } from './format'
 import './Budget.css'
 
 export default function Budget () {
+  const { id } = useParams()
+  const [params] = useSearchParams()
+  const month = budgetMonth(params)
+  return <MonthlyBudget key={`${id}-${month}`} id={id} month={month} />
+}
+
+function MonthlyBudget ({ id, month }) {
   const [budget, setBudget] = useState(null)
   const [categories, setCategories] = useState([])
   const [expenditures, setExpenditures] = useState([])
   const [summary, setSummary] = useState(null)
   const [status, setStatus] = useState('loading')
-  const { id } = useParams()
+  const historical = month !== currentMonth()
 
-  useEffect(fetchBudget, [id])
+  useEffect(fetchBudget, [id, month])
 
   function fetchBudget () {
-    apiClient.getBudget(id)
+    apiClient.getBudget(id, month)
       .then(json => {
         setBudget(json.budget)
         setCategories(json.categories)
@@ -43,10 +51,6 @@ export default function Budget () {
   const totalBudgeted = summary ? summary.budgeted_amount : totals.amount
   const totalSpend = summary ? summary.total_spend_to_date : totals.spendToDate
   const uncategorized = expenditures.filter(expenditure => !expenditure.category_id)
-
-  const today = new Date()
-  const monthLabel = today.toLocaleString('en-US', { month: 'long', year: 'numeric' })
-  const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate()
 
   function fileExpenditure (expenditure, categoryId) {
     if (!categoryId) {
@@ -86,10 +90,19 @@ export default function Budget () {
     >
       <header className="budget-header">
         <h1>{budget.name}</h1>
-        <p className="budget-period">{monthLabel} · Day {today.getDate()} of {daysInMonth}</p>
+        <nav className="budget-period" aria-label="Budget month">
+          <Link aria-label="Previous month" to={monthSearch(shiftMonth(month, -1))}>‹</Link>
+          <span>{monthLabel(month)}</span>
+          {historical && (
+            <>
+              <Link aria-label="Next month" to={`/budgets/${id}${monthSearch(shiftMonth(month, 1))}`}>›</Link>
+              <Link className="current-month" to={`/budgets/${id}`}>This month</Link>
+            </>
+          )}
+        </nav>
       </header>
 
-      <BudgetMeter hero spent={totalSpend} budgeted={totalBudgeted} label="Total spent" />
+      <BudgetMeter historical={historical} hero spent={totalSpend} budgeted={totalBudgeted} label="Total spent" />
 
       {uncategorized.length > 0 && (
         <section className="screen-section">
@@ -101,7 +114,10 @@ export default function Budget () {
             <Card className="filing-card" key={expenditure.id}>
               <div className="filing-line">
                 <span className="filing-amount">{formatCurrency(expenditure.amount / 100)}</span>
-                <span className="filing-desc">{expenditure.vendor} · {expenditure.description}</span>
+                <Link className="filing-desc" aria-label={`Edit expense from ${expenditure.vendor}`} to={`/budgets/${id}/expenditures/${expenditure.id}/edit`}>
+                  {expenditure.effective_date != null && dayLabel(dayFromSeconds(expenditure.effective_date)) + ' · '}
+                  {expenditure.vendor} · {expenditure.description}
+                </Link>
               </div>
               <SelectField
                 label="Category"
@@ -122,15 +138,16 @@ export default function Budget () {
       <section className="screen-section">
         <div className="screen-section-head">
           <span>Categories</span>
-          <span>{today.toLocaleString('en-US', { month: 'long' })}</span>
+          <span>{monthLabel(month).split(' ')[0]}</span>
         </div>
         {categories.map(category => (
           <Link
             key={category.id}
             className="budget-category-row"
-            to={`/budgets/${id}/categories/${category.id}`}
+            to={`/budgets/${id}/categories/${category.id}${monthSearch(month)}`}
           >
             <BudgetMeter
+              historical={historical}
               label={category.name}
               spent={category.total_spend_to_date}
               budgeted={category.amount}
@@ -143,9 +160,11 @@ export default function Budget () {
             message="Add a category to start budgeting this month."
           />
         )}
-        <Button variant="quiet" className="ui-btn-block" to={`/budgets/${id}/categories/new`}>
-          + Add a category
-        </Button>
+        {!historical && (
+          <Button variant="quiet" className="ui-btn-block" to={`/budgets/${id}/categories/new`}>
+            + Add a category
+          </Button>
+        )}
       </section>
     </AppShell>
   )

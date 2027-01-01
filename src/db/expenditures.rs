@@ -42,6 +42,10 @@ impl Db {
 
         let mut builder = QueryBuilder::new(include_str!("sql/get_expenditures.sql"));
         builder.push("where effective_date >= ").push_bind(since);
+        builder
+            .push(" and effective_date < unixepoch(")
+            .push_bind(since)
+            .push(", 'unixepoch', '+1 month')");
         builder.push(" and expense_category_id in (");
         let mut ids = builder.separated(", ");
         for id in category_ids {
@@ -71,6 +75,10 @@ impl Db {
         builder.push_bind(budget_id);
         builder.push(" and effective_date >= ");
         builder.push_bind(since);
+        builder
+            .push(" and effective_date < unixepoch(")
+            .push_bind(since)
+            .push(", 'unixepoch', '+1 month')");
         if let Some(categorized) = categorized {
             if categorized {
                 builder.push(" and expense_category_id is not null");
@@ -97,6 +105,7 @@ impl Db {
         let q = include_str!("sql/get_expenditures_since.sql");
         let expenditures = sqlx::query(q)
             .bind(category_id)
+            .bind(since)
             .bind(since)
             .map(map_expenditure)
             .fetch_all(&self.0)

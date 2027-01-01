@@ -18,10 +18,11 @@ pub async fn get_budgets(repo: web::Data<dyn Repository>) -> Result<HttpResponse
 pub async fn get_budget(
     repo: web::Data<dyn Repository>,
     budget_id: web::Path<i32>,
+    query: web::Query<crate::util::time_util::MonthQuery>,
 ) -> Result<HttpResponse> {
     let budget_id = budget_id.into_inner();
     let repo = repo.into_inner();
-    let budget_response = service::budget::get_budget(&*repo, budget_id).await?;
+    let budget_response = service::budget::get_budget(&*repo, budget_id, query.start()?).await?;
 
     Ok(HttpResponse::Ok().json(budget_response))
 }
@@ -134,5 +135,54 @@ mod tests {
         assert_eq!(response.summary.uncategorized_spend_to_date, 4321);
         assert_eq!(response.summary.total_spend_to_date, 9623);
         assert_eq!(response.expenditures.len(), 4);
+    }
+
+    #[sqlx::test(migrator = "MIGRATOR", fixtures("category"))]
+    async fn expense_moves_across_months(pool: SqlitePool) {
+        use crate::models::{Expenditure, GetExpenseCategoryDTO};
+
+        let app = test::init_service(App::new().configure(test_config_with_pool(pool).await)).await;
+        let req = test::TestRequest::post()
+            .uri("/api/v1/expenditures")
+            .insert_header(("Content-Type", "application/json"))
+            .set_payload(r#"{"budget_id":1,"expense_category_id":1,"description":"Lunch","amount":1250,"vendor":"Deli","effective_date":1735603200}"#)
+            .to_request();
+        let expense: Expenditure = test::call_and_read_body_json(&app, req).await;
+        assert_eq!(expense.effective_date, 1735603200); // Dec 31, 2024
+
+        for (december, january) in [(1250, 0), (0, 1250)] {
+            if january != 0 {
+                let req = test::TestRequest::patch()
+                    .uri(&format!("/api/v1/expenditures/{}", expense.id))
+                    .insert_header(("Content-Type", "application/json"))
+                    .set_payload(r#"{"expenditure":{"effective_date":1735689600}}"#)
+                    .to_request();
+                assert_eq!(
+                    test::call_service(&app, req).await.status(),
+                    StatusCode::NO_CONTENT
+                );
+            }
+            for (month, expected) in [("2024-12", december), ("2025-01", january)] {
+                let req = test::TestRequest::get()
+                    .uri(&format!("/api/v1/budgets/1?month={month}"))
+                    .to_request();
+                let budget: BudgetResponse = test::call_and_read_body_json(&app, req).await;
+                assert_eq!(budget.summary.total_spend_to_date, expected);
+                assert_eq!(budget.categories[0].total_spend_to_date, expected);
+                let req = test::TestRequest::get()
+                    .uri(&format!("/api/v1/expense_categories/1?month={month}"))
+                    .to_request();
+                let detail: GetExpenseCategoryDTO = test::call_and_read_body_json(&app, req).await;
+                assert_eq!(detail.category.total_spend_to_date, expected);
+                assert_eq!(detail.expenditures.len(), usize::from(expected != 0));
+            }
+        }
+        let req = test::TestRequest::get()
+            .uri("/api/v1/budgets/1?month=2024-13")
+            .to_request();
+        assert_eq!(
+            test::call_service(&app, req).await.status(),
+            StatusCode::BAD_REQUEST
+        );
     }
 }

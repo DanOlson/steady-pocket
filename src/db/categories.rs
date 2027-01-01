@@ -87,6 +87,7 @@ impl Db {
         let q = include_str!("sql/get_budget_expense_categories.sql");
         let categories = sqlx::query(q)
             .bind(since)
+            .bind(since)
             .bind(budget_id)
             .map(|row: SqliteRow| {
                 let expenditure_ids: Vec<i32> = row

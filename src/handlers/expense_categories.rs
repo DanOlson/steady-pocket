@@ -43,10 +43,11 @@ pub async fn update_category(
 pub async fn get_category(
     repo: web::Data<dyn Repository>,
     id: web::Path<i32>,
+    query: web::Query<crate::util::time_util::MonthQuery>,
 ) -> Result<HttpResponse> {
     let repo = repo.into_inner();
     let id = id.into_inner();
-    let category = service::category::get_category(&*repo, id).await?;
+    let category = service::category::get_category(&*repo, id, query.start()?).await?;
     let response = HttpResponse::Ok().json(category);
     Ok(response)
 }
