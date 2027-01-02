@@ -47,5 +47,9 @@ jobs:
           docker run -d --name app -p 127.0.0.1:8081:8081 steady-pocket
           trap 'docker logs app && docker rm -f app' EXIT
           curl -fsS --retry 6 --retry-connrefused http://127.0.0.1:8081/api/v1/budgets | jq -e '.budgets | type == "array"'
-          curl -fsS http://127.0.0.1:8081/budgets | grep 'id="root"'
+          for path in / /index.html /budgets /budgets/1; do
+            curl -fsS -D headers "http://127.0.0.1:8081$path" -o page
+            grep -qi '^cache-control: no-cache' headers
+            grep -q 'id="root"' page
+          done
         shell: bash

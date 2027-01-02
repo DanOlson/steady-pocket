@@ -13,6 +13,8 @@
 }
 
 .App-header-menu ul {
+  display: flex;
+  flex-wrap: wrap;
   margin: 0;
   padding: 0 var(--space-4);
   list-style-type: none;

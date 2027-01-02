@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import UpdateCheck from './components/UpdateCheck'
 import AppShell from './components/AppShell'
 import EmptyState from './components/EmptyState'
 import ErrorState from './components/ErrorState'
@@ -39,6 +40,7 @@ export default function BudgetList () {
           message="Budgets are created through the API for now."
         />
       )}
+      <UpdateCheck />
     </AppShell>
   )
 }

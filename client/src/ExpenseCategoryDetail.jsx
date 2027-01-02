@@ -23,6 +23,7 @@ export default function ExpenseCategoryDetail () {
   const [params] = useSearchParams()
   const month = budgetMonth(params)
   const historical = month !== currentMonth()
+  const expenseContext = `?categoryId=${id}${historical ? `&month=${month}` : ''}`
 
   useEffect(fetchData, [id, month])
 
@@ -64,7 +65,7 @@ export default function ExpenseCategoryDetail () {
         <Button
           variant="primary"
           className="ui-btn-block"
-          to={`/budgets/${budgetId}/expenditures/new?categoryId=${id}`}
+          to={`/budgets/${budgetId}/expenditures/new${expenseContext}`}
         >
           + Record expense
         </Button>
@@ -88,7 +89,7 @@ export default function ExpenseCategoryDetail () {
         {expenditures.map(expenditure => (
           <ListRow
             key={expenditure.id}
-            to={`/budgets/${budgetId}/expenditures/${expenditure.id}/edit`}
+            to={`/budgets/${budgetId}/expenditures/${expenditure.id}/edit${expenseContext}`}
             primary={expenditure.description}
             secondary={[dayLabel(dayFromSeconds(expenditure.effective_date)), expenditure.vendor]
               .filter(Boolean).join(' · ')}

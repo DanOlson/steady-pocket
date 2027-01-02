@@ -1,7 +1,8 @@
 use crate::repository::Repository;
 use actix_files as fs;
 use actix_web::{
-    dev::{fn_service, ServiceRequest, ServiceResponse},
+    dev::{fn_service, ServiceRequest},
+    http::header::{HeaderValue, CACHE_CONTROL},
     web::{scope, Data, ServiceConfig},
 };
 use std::sync::Arc;
@@ -36,12 +37,17 @@ pub fn api_config(repo: impl Repository + 'static) -> impl FnOnce(&mut ServiceCo
             )
             .service(
                 fs::Files::new("/", "./client/build")
-                    .index_file("index.html")
+                    // Send the root and explicit index through the same handler as deep links.
+                    .path_filter(|path, _| {
+                        !path.as_os_str().is_empty() && path != std::path::Path::new("index.html")
+                    })
                     .default_handler(fn_service(|req: ServiceRequest| async {
-                        let (req, _) = req.into_parts();
                         let file = fs::NamedFile::open("./client/build/index.html")?;
-                        let res = file.into_response(&req);
-                        Ok(ServiceResponse::new(req, res))
+                        let mut response = file.into_response(req.request());
+                        response
+                            .headers_mut()
+                            .insert(CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+                        Ok(req.into_response(response))
                     })),
             );
     }

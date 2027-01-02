@@ -83,7 +83,7 @@ function MonthlyBudget ({ id, month }) {
   return budget && (
     <AppShell
       action={
-        <Button variant="primary" className="ui-btn-block" to={`/budgets/${id}/expenditures/new`}>
+        <Button variant="primary" className="ui-btn-block" to={`/budgets/${id}/expenditures/new${monthSearch(month)}`}>
           + Record expense
         </Button>
       }
@@ -114,7 +114,7 @@ function MonthlyBudget ({ id, month }) {
             <Card className="filing-card" key={expenditure.id}>
               <div className="filing-line">
                 <span className="filing-amount">{formatCurrency(expenditure.amount / 100)}</span>
-                <Link className="filing-desc" aria-label={`Edit expense from ${expenditure.vendor}`} to={`/budgets/${id}/expenditures/${expenditure.id}/edit`}>
+                <Link className="filing-desc" aria-label={`Edit expense from ${expenditure.vendor}`} to={`/budgets/${id}/expenditures/${expenditure.id}/edit${monthSearch(month)}`}>
                   {expenditure.effective_date != null && dayLabel(dayFromSeconds(expenditure.effective_date)) + ' · '}
                   {expenditure.vendor} · {expenditure.description}
                 </Link>
