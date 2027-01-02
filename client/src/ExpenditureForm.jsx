@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ExpenseDay from './components/ExpenseDay'
 import { dayFromSeconds, localDay, monthSearch, currentMonth } from './dates'
+import useFormReturn from './useFormReturn'
 import AppShell from './components/AppShell'
 import BudgetMeter from './components/BudgetMeter'
 import Button from './components/Button'
@@ -37,6 +38,7 @@ export default function ExpenditureForm (props) {
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
   const navigate = useNavigate()
+  const back = useFormReturn()
 
   function handleSubmit (e) {
     e.preventDefault()
@@ -109,7 +111,7 @@ export default function ExpenditureForm (props) {
         )}
         <div className="form-actions">
           <Button variant="primary" className="ui-btn-block" type="submit">Save expense</Button>
-          <Button variant="quiet" className="ui-btn-block" to={`/budgets/${budgetId}${monthSearch(originalDay?.slice(0, 7))}`}>Cancel</Button>
+          <Button variant="quiet" className="ui-btn-block" to={back}>Cancel</Button>
           {onDelete && (
             <Button
               variant="destructive"

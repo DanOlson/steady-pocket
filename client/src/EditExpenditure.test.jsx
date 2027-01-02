@@ -3,8 +3,9 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { vi } from 'vitest'
 import EditExpenditure from './EditExpenditure'
+import { localDay } from './dates'
 
-const expense = { effective_date: Math.floor(Date.now() / 1000), id: 7, amount: 850, vendor: 'Deli', description: 'Lunch', category_id: 1 }
+const expense = { effective_date: Date.parse(localDay()) / 1000, id: 7, amount: 850, vendor: 'Deli', description: 'Lunch', category_id: 1 }
 const categories = [
   { id: 1, name: 'Groceries', amount: 20000 },
   { id: 2, name: 'Dining', amount: 10000 }

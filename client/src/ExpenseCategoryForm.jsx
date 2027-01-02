@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import useFormReturn from './useFormReturn'
 import AppShell from './components/AppShell'
 import Button from './components/Button'
 import { TextField, MoneyField } from './components/Field'
@@ -10,6 +11,7 @@ export default function ExpenseCategoryForm ({ budgetId, headingText, name, amou
   const [category, setCategory] = useState({ name, amount, budgetId })
   const [saveFailed, setSaveFailed] = useState(false)
   const navigate = useNavigate()
+  const back = useFormReturn()
 
   function handleSubmit (e) {
     e.preventDefault()
@@ -39,7 +41,7 @@ export default function ExpenseCategoryForm ({ budgetId, headingText, name, amou
         )}
         <div className="form-actions">
           <Button variant="primary" className="ui-btn-block" type="submit">Save category</Button>
-          <Button variant="quiet" className="ui-btn-block" to={`/budgets/${budgetId}`}>Cancel</Button>
+          <Button variant="quiet" className="ui-btn-block" to={back}>Cancel</Button>
         </div>
       </form>
     </AppShell>

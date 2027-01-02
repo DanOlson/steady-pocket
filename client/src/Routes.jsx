@@ -21,6 +21,7 @@ export default function AppRoutes () {
       <Route path="/budgets/:budgetId/categories/:id" element={<ExpenseCategoryDetail />} />
       <Route path="/budgets/:budgetId/categories/:id/edit" element={<EditExpenseCategory />} />
       <Route path="/design" element={<Design />} />
+      <Route path="*" element={<Navigate to="/budgets" replace />} />
     </Routes>
   )
 }
